@@ -7,6 +7,7 @@ use tripos_engine::{Card, Stats, Tally};
 
 pub const THEME_KEY: &str = "tripos.theme";
 pub const MODE_KEY: &str = "tripos.mode";
+pub const PALETTE_KEY: &str = "tripos.palette";
 pub const SOLO_KEY: &str = "tripos.solo.state";
 pub const SOLO_BEST_KEY: &str = "tripos.solo.best";
 pub const DAILY_KEY: &str = "tripos.daily.state";

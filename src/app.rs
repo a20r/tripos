@@ -230,16 +230,70 @@ impl Theme {
         }
     }
     /// Colour names for screen readers, matching the stylesheet's hues.
-    fn color_names(self) -> [&'static str; 3] {
-        match self {
-            Theme::Neon => ["pink", "cyan", "violet"],
-            Theme::Classic => ["red", "green", "purple"],
-            Theme::Night => ["amber", "sage", "rose"],
+    fn color_names(self, p: Palette) -> [&'static str; 3] {
+        match (p, self) {
+            (Palette::Standard, Theme::Neon) => ["pink", "cyan", "violet"],
+            (Palette::Standard, Theme::Classic) => ["red", "green", "purple"],
+            (Palette::Standard, Theme::Night) => ["amber", "sage", "rose"],
+            (Palette::Deutan, Theme::Classic) => ["orange", "blue", "black"],
+            (Palette::Deutan, _) => ["orange", "blue", "ice"],
+            (Palette::Protan, Theme::Neon) => ["amber", "blue", "white"],
+            (Palette::Protan, Theme::Classic) => ["amber", "indigo", "black"],
+            (Palette::Protan, Theme::Night) => ["amber", "blue", "cream"],
+            (Palette::Tritan, Theme::Classic) => ["red", "teal", "black"],
+            (Palette::Tritan, _) => ["red", "teal", "yellow"],
+            (Palette::Mono, Theme::Classic) => ["black", "grey", "silver"],
+            (Palette::Mono, _) => ["white", "grey", "charcoal"],
         }
     }
 }
 
 const THEMES: [Theme; 3] = [Theme::Neon, Theme::Classic, Theme::Night];
+
+/// Card colours for a kind of colour vision, applied on top of any theme.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Palette {
+    Standard,
+    Deutan,
+    Protan,
+    Tritan,
+    Mono,
+}
+
+impl Palette {
+    fn key(self) -> &'static str {
+        match self {
+            Palette::Standard => "standard",
+            Palette::Deutan => "deutan",
+            Palette::Protan => "protan",
+            Palette::Tritan => "tritan",
+            Palette::Mono => "mono",
+        }
+    }
+    fn from_key(s: &str) -> Palette {
+        PALETTES
+            .into_iter()
+            .find(|p| p.key() == s)
+            .unwrap_or(Palette::Standard)
+    }
+    fn label(self) -> &'static str {
+        match self {
+            Palette::Standard => "Standard colours.",
+            Palette::Deutan => "Deuteranopia colours.",
+            Palette::Protan => "Protanopia colours.",
+            Palette::Tritan => "Tritanopia colours.",
+            Palette::Mono => "Greyscale colours.",
+        }
+    }
+}
+
+const PALETTES: [Palette; 5] = [
+    Palette::Standard,
+    Palette::Deutan,
+    Palette::Protan,
+    Palette::Tritan,
+    Palette::Mono,
+];
 
 /// A solo or daily game with its clock. Penalties are added straight to the
 /// elapsed time and also counted so the summary can show them.
@@ -411,6 +465,7 @@ struct Els {
     lobby_code: web_sys::HtmlInputElement,
     remote_audio: web_sys::HtmlAudioElement,
     theme_btns: [HtmlButtonElement; 3],
+    palette_btns: [HtmlButtonElement; 5],
     party_top: HtmlElement,
     party_bottom: HtmlElement,
     party_pool: HtmlElement,
@@ -430,6 +485,7 @@ pub struct App {
     els: Els,
     mode: Mode,
     theme: Theme,
+    palette: Palette,
     solo: Option<Timed>,
     daily: Option<Timed>,
     party: Party,
@@ -523,6 +579,7 @@ pub fn boot() {
             dom::btn("theme-classic"),
             dom::btn("theme-night"),
         ],
+        palette_btns: PALETTES.map(|p| dom::btn(&format!("palette-{}", p.key()))),
         party_top: dom::el("party-top"),
         party_bottom: dom::el("party-bottom"),
         party_pool: dom::el("party-pool"),
@@ -548,6 +605,7 @@ pub fn boot() {
         els,
         mode: Mode::Solo,
         theme: Theme::Neon,
+        palette: Palette::Standard,
         solo: None,
         daily: None,
         party: Party {
@@ -612,6 +670,8 @@ pub fn boot() {
         .unwrap_or_default();
     let theme = dom::local_get(THEME_KEY).unwrap_or_default();
     a.set_theme(Theme::from_key(&theme), true);
+    let palette = dom::local_get(PALETTE_KEY).unwrap_or_default();
+    a.set_palette(Palette::from_key(&palette), true);
     a.arrange_bars();
     let saved = dom::local_get(MODE_KEY).unwrap_or_default();
     a.set_mode(Mode::from_key(&saved), true);
@@ -815,12 +875,46 @@ impl App {
         }
         self.options_summary();
         if !boot {
-            // Card labels and the profile name colours, so they follow the theme.
-            self.render_table();
-            if self.stats_open {
-                self.render_profile();
-            }
+            self.refresh_color_names();
             self.announce(t.label());
+        }
+    }
+
+    /// Applies a colour-vision palette: the data-palette attribute the
+    /// stylesheet keys on, the switch state, and the saved preference.
+    fn set_palette(&mut self, p: Palette, boot: bool) {
+        if !boot && p == self.palette {
+            return;
+        }
+        self.palette = p;
+        if !boot {
+            dom::local_set(PALETTE_KEY, p.key());
+        }
+        if let Some(root) = dom::document().document_element() {
+            let _ = root.set_attribute("data-palette", p.key());
+        }
+        for (i, b) in self.els.palette_btns.iter().enumerate() {
+            let _ = b.set_attribute(
+                "aria-checked",
+                if PALETTES[i] == p { "true" } else { "false" },
+            );
+        }
+        self.options_summary();
+        if !boot {
+            self.refresh_color_names();
+            self.announce(p.label());
+        }
+    }
+
+    fn color_names(&self) -> [&'static str; 3] {
+        self.theme.color_names(self.palette)
+    }
+
+    /// Card labels and the profile name colours, so they follow the stylesheet.
+    fn refresh_color_names(&mut self) {
+        self.render_table();
+        if self.stats_open {
+            self.render_profile();
         }
     }
 
@@ -1073,7 +1167,7 @@ impl App {
     }
 
     fn render_table(&mut self) {
-        let names = self.theme.color_names();
+        let names = self.color_names();
         let mut html = String::with_capacity(16 * 700);
         for (i, &card) in self.game().table().iter().enumerate() {
             let fresh = if self.fresh.contains(&card) {
@@ -1457,6 +1551,10 @@ impl App {
             "theme" => {
                 let t = btn.get_attribute("data-theme").unwrap_or_default();
                 self.set_theme(Theme::from_key(&t), false);
+            }
+            "palette" => {
+                let p = btn.get_attribute("data-palette").unwrap_or_default();
+                self.set_palette(Palette::from_key(&p), false);
             }
             "host" => self.online_host(),
             "join" => self.online_join(),
@@ -1982,11 +2080,14 @@ impl App {
 
     /// The footer button names the current mode and theme.
     fn options_summary(&self) {
-        let text = format!(
+        let mut text = format!(
             "{}{MIDDOT}{}",
             self.mode.key().to_uppercase(),
             self.theme.key().to_uppercase()
         );
+        if self.palette != Palette::Standard {
+            text.push_str(&format!("{MIDDOT}{}", self.palette.key().to_uppercase()));
+        }
         self.els.options_summary.set_text_content(Some(&text));
     }
 
@@ -2054,7 +2155,7 @@ impl App {
     }
 
     fn cat_label(&self, key: &str) -> String {
-        let names = self.theme.color_names();
+        let names = self.color_names();
         let (k, v) = key.split_at(1);
         let label = match (k, v) {
             ("d", "1") => "ONLY 1 DIFFERS",

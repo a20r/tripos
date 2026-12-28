@@ -61,6 +61,14 @@ Three themes, also under **OPTIONS** (`T` cycles them):
 - **Night**: an ultra-dark mode for bedtime. Pure black, dim warm tones, no
   glow or flicker.
 
+**COLOUR VISION**, in the same menu, swaps the three card colours for a set
+that stays apart with a given kind of colour vision, on top of any theme:
+
+- **Deutan** and **Protan**: for red-green colour blindness (deuteranopia and
+  protanopia). Orange or amber, blue, and a light or dark neutral.
+- **Tritan**: for blue-yellow colour blindness. Red, teal, and yellow or black.
+- **Mono**: three greys told apart by lightness alone.
+
 The shuffle button next to `DEAL 3` rearranges the cards on the table, which
 can make a hidden set easier to spot. It is free in every mode.
 
@@ -77,7 +85,7 @@ the device and can be reset from the panel. The report follows the mode: in
 Speed it shows the drill, everywhere else the table, and the reset button
 clears only the part on show.
 
-The choice of theme is remembered and applied before the first paint. Games in
+The choice of theme and palette is remembered and applied before the first paint. Games in
 progress are saved too.
 
 Keys for desktop play: letters on the `qwerty` rows pick cards, `H` hint,

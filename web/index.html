@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
   <meta name="theme-color" content="#07020f">
   <!-- Applies the saved theme before first paint; the game owns it from then on. -->
-  <script>try{let t=localStorage.getItem('tripos.theme');document.documentElement.setAttribute('data-theme',t==='classic'||t==='night'?t:'neon')}catch(e){}</script>
+  <script>try{let d=document.documentElement,t=localStorage.getItem('tripos.theme'),p=localStorage.getItem('tripos.palette');d.setAttribute('data-theme',t==='classic'||t==='night'?t:'neon');d.setAttribute('data-palette',['deutan','protan','tritan','mono'].includes(p)?p:'standard')}catch(e){}</script>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="mobile-web-app-capable" content="yes">
@@ -16,8 +16,8 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="preload" href="fonts/orbitron.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/share-tech-mono.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css?v=14">
-  <link rel="modulepreload" href="pkg/tripos.js?v=14">
+  <link rel="stylesheet" href="style.css?v=15">
+  <link rel="modulepreload" href="pkg/tripos.js?v=15">
 </head>
 <body>
   <div class="rain" aria-hidden="true"></div>
@@ -179,6 +179,17 @@
           <button class="seg-btn" id="theme-night" type="button" role="radio" data-act="theme" data-theme="night" aria-checked="false">NIGHT</button>
         </div>
         </section>
+        <section class="sheet-sec">
+          <h3>COLOUR VISION</h3>
+        <div class="seg seg-modes seg-palette" role="radiogroup" aria-label="Colour vision">
+          <button class="seg-btn" id="palette-standard" type="button" role="radio" data-act="palette" data-palette="standard" aria-label="Standard colours" aria-checked="true">STANDARD<span class="pal-dots" aria-hidden="true"><i></i><i></i><i></i></span></button>
+          <button class="seg-btn" id="palette-deutan" type="button" role="radio" data-act="palette" data-palette="deutan" aria-label="Deuteranopia, red-green" aria-checked="false">DEUTAN<span class="pal-dots" aria-hidden="true"><i></i><i></i><i></i></span></button>
+          <button class="seg-btn" id="palette-protan" type="button" role="radio" data-act="palette" data-palette="protan" aria-label="Protanopia, red-green" aria-checked="false">PROTAN<span class="pal-dots" aria-hidden="true"><i></i><i></i><i></i></span></button>
+          <button class="seg-btn" id="palette-tritan" type="button" role="radio" data-act="palette" data-palette="tritan" aria-label="Tritanopia, blue-yellow" aria-checked="false">TRITAN<span class="pal-dots" aria-hidden="true"><i></i><i></i><i></i></span></button>
+          <button class="seg-btn" id="palette-mono" type="button" role="radio" data-act="palette" data-palette="mono" aria-label="Greyscale" aria-checked="false">MONO<span class="pal-dots" aria-hidden="true"><i></i><i></i><i></i></span></button>
+        </div>
+          <p class="sheet-note">DEUTAN and PROTAN: red-green. TRITAN: blue-yellow. MONO: greyscale.</p>
+        </section>
       </div>
     </div>
 
@@ -196,10 +207,10 @@
   </main>
 
   <script type="module">
-    import init, * as tripos from './pkg/tripos.js?v=14';
+    import init, * as tripos from './pkg/tripos.js?v=15';
     window.Tripos = tripos;
     // The module path carries the same version as the glue so a cached binary never pairs with new glue.
-    init({ module_or_path: './pkg/tripos_bg.wasm?v=14' }).catch(function (e) { console.error('Tripos failed to start', e); });
+    init({ module_or_path: './pkg/tripos_bg.wasm?v=15' }).catch(function (e) { console.error('Tripos failed to start', e); });
     // The service worker precaches the whole game, so later visits need no network at all.
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function () {
